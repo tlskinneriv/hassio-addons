@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+HA_URL="${HA_URL:-http://localhost}"
+DEV_USERNAME="${DEV_USERNAME:-dev}"
+DEV_PASSWORD="${DEV_PASSWORD:-devpass123}"
+DEV_NAME="${DEV_USERNAME}"
+CLIENT_ID="${HA_URL}/"
+
+# Wait for HA HTTP server
+until curl -sf "${HA_URL}/manifest.json" > /dev/null; do
+  sleep 2
+done
+
+ONBOARDING_STATUS=$(curl -sf "${HA_URL}/api/onboarding" | jq 'map(select(.done != true))' -r | jq -er '. == []')
+
+if [[ "${ONBOARDING_STATUS}" == "true" ]]; then
+  echo "Onboarding already complete."
+  exit 0
+fi
+
+# Perform initial user onboarding and get an access token
+AUTH_CODE=$(curl -sf -X POST "${HA_URL}/api/onboarding/users" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"client_id\": \"${CLIENT_ID}\",
+    \"name\": \"${DEV_NAME}\",
+    \"username\": \"${DEV_USERNAME}\",
+    \"password\": \"${DEV_PASSWORD}\",
+    \"language\": \"en\"
+  }" | jq -r '.auth_code')
+
+ACCESS_TOKEN=$(curl -sf -X POST "${HA_URL}/auth/token" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=authorization_code&code=${AUTH_CODE}&client_id=${CLIENT_ID}" \
+  | jq -r '.access_token')
+
+# Finish onboarding process
+curl -sf -X POST "${HA_URL}/api/onboarding/core_config" \
+  -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+  -H "Content-Type: application/json" \
+  -d '{}' > /dev/null
+
+curl -sf -X POST "${HA_URL}/api/onboarding/analytics" \
+  -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+  -H "Content-Type: application/json" \
+  -d '{}' > /dev/null
+
+curl -sf -X POST "${HA_URL}/api/onboarding/integration" \
+  -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"client_id\": \"${CLIENT_ID}\",
+    \"redirect_uri\": \"${HA_URL}/?auth_callback=1\"
+  }" > /dev/null
+
+echo "Onboarding complete."
