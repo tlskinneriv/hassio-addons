@@ -4,7 +4,7 @@
     {
       "label": "Start Home Assistant",
       "type": "shell",
-      "command": "sudo chmod a+x /usr/bin/supervisor* && sudo -E supervisor_run",
+      "command": "supervisor_run",
       "group": {
         "kind": "test",
         "isDefault": true
@@ -16,17 +16,59 @@
       "problemMatcher": []
     },
     {
-      "label": "Monitor AWNET Logs",
+      "label": "Install App",
       "type": "shell",
-      "command": "while true; do docker logs -f addon_local_awnet_to_hass; sleep 1; done",
+      "command": "ha apps install \"local_${input:appName}\"",
       "group": {
         "kind": "test",
+        "isDefault": false
       },
       "presentation": {
         "reveal": "always",
-        "panel": "shared"
+        "panel": "new"
       },
       "problemMatcher": []
+    },
+    {
+      "label": "Start App",
+      "type": "shell",
+      "command": "ha apps stop \"local_${input:appName}\"; ha apps start \"local_${input:appName}\"; ha apps logs -f \"local_${input:appName}\"",
+      "group": {
+        "kind": "test",
+        "isDefault": false
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      },
+      "problemMatcher": [],
+      "runOptions": {
+        "reevaluateOnRerun": false
+      }
+    },
+    {
+      "label": "Rebuild and Start App",
+      "type": "shell",
+      "command": "ha apps rebuild --force \"local_${input:appName}\"; ha apps start \"local_${input:appName}\"; ha apps logs -f \"local_${input:appName}\"",
+      "group": {
+        "kind": "test",
+        "isDefault": false
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "appName",
+      "type": "pickString",
+      "description": "Name of app",
+      "options": [
+        "awnet_to_hass",
+      ]
     }
   ]
 }
