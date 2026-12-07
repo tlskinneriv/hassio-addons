@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -eo pipefail
+
+PYTHON_VERSION="3.14"
+UV_BIN_DIR="${UV_BIN_DIR:-${HOME}/.local/bin}"
+export PATH="${UV_BIN_DIR}:${PATH}"
+
+if ! command -v uv >/dev/null 2>&1; then
+  UV_INSTALLER="$(mktemp)"
+  trap 'rm -f "${UV_INSTALLER}"' EXIT
+  curl --proto '=https' --tlsv1.2 --fail --location --silent --show-error \
+    https://astral.sh/uv/install.sh --output "${UV_INSTALLER}"
+  sh "${UV_INSTALLER}"
+fi
+
+uv python install "${PYTHON_VERSION}"
+
+PYTHON314="$(uv python find "${PYTHON_VERSION}")"
+mkdir -p "${UV_BIN_DIR}"
+ln -sfn "${PYTHON314}" "${UV_BIN_DIR}/python3.14"
+
+if ! grep -q '^Python 3\.14\.' < <("${PYTHON314}" --version 2>&1); then
+  echo "Failed to install Python 3.14" >&2
+  exit 1
+fi
+
+echo "Python 3.14 installed at ${PYTHON314}"
+
+# Handle setting up venv and installing dependencies for awnet
+
+if [ ! -f ".venv/bin/activate" ]; then
+  uv venv .venv
+fi
+
+if [ ! -n "$VIRTUAL_ENV" ]; then
+  source .venv/bin/activate
+fi
+
+uv pip install --requirement requirements_dev.txt
+uv pip install --requirement awnet/requirements.txt

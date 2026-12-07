@@ -8,7 +8,7 @@
     "7357:4357",
     "7080:7080"
   ],
-  "postStartCommand": "bash devcontainer_bootstrap",
+  "postStartCommand": "bash devcontainer_bootstrap && scripts/setup",
   "runArgs": [
     "-e",
     "GIT_EDITOR=code --wait",
@@ -27,7 +27,8 @@
         "esbenp.prettier-vscode",
         "RLNT.keep-a-changelog",
         "ms-python.python",
-        "ms-python.vscode-pylance"
+        "ms-python.vscode-pylance",
+        "charliermarsh.ruff",
       ],
       "settings": {
         "terminal.integrated.profiles.linux": {
@@ -39,7 +40,11 @@
         "editor.formatOnPaste": false,
         "editor.formatOnSave": true,
         "editor.formatOnType": true,
-        "files.trimTrailingWhitespace": true
+        "files.trimTrailingWhitespace": true,
+        "[python]": {
+          "editor.defaultFormatter": "charliermarsh.ruff"
+        },
+        "python.defaultInterpreterPath": ".venv/bin/python",
       }
     }
   },
