@@ -20,6 +20,7 @@
 # LOG_LEVEL: Default: WARNING; log level setting; one of: DEBUG, INFO, WARNING, ERROR, CRITICAL
 # HA_API_TIMEOUT: Default: 10; seconds to wait for Home Assistant to accept an update before giving up on it
 # HTTP_REQUEST_TIMEOUT: Default: 30; seconds to wait on a connection from the AWNET device before dropping it
+# MAX_THREADS: Default: 8; most device requests handled at once; extra connections are dropped until a slot frees up
 # PASSKEY_OVERRIDE: Default: ""; In the event that the PASSKEY value for the device is not a MAC address, use this field to
 # statically set it to your devices MAC address.
 
@@ -27,6 +28,7 @@ from urllib.parse import parse_qs, urljoin
 from wsgiref.headers import Headers
 from wsgiref.simple_server import WSGIServer, WSGIRequestHandler
 from socketserver import ThreadingMixIn
+import threading
 import re
 import json
 import requests
@@ -48,6 +50,7 @@ HA_API_BASE_URL = os.getenv("HA_API_BASE_URL", "http://supervisor/core/api/")
 HA_API_VALIDATE_CERTIFICATE = os.getenv("HA_API_VALIDATE_CERTIFICATE", "True").lower() == 'true'
 HA_API_TIMEOUT = float(os.getenv("HA_API_TIMEOUT", "10"))
 HTTP_REQUEST_TIMEOUT = float(os.getenv("HTTP_REQUEST_TIMEOUT", "30"))
+MAX_THREADS = max(1, int(os.getenv("MAX_THREADS", "8")))
 
 def get_headers(environ):
     """
@@ -198,8 +201,34 @@ class AWNETWSGIRequestHandler(WSGIRequestHandler):
 
 
 class ThreadingWSGIServer(ThreadingMixIn, WSGIServer):
-    """Handles each device request in its own thread so one slow request cannot block the others."""
+    """
+    Handles each device request in its own thread so one slow request cannot block the others.
+    At most MAX_THREADS requests are handled at once, so a flood of connections cannot exhaust
+    the add-on; connections beyond the limit are closed immediately instead of queuing a thread.
+    """
     daemon_threads = True
+
+    def __init__(self, *args, **kwargs):
+        self._request_slots = threading.BoundedSemaphore(MAX_THREADS)
+        super().__init__(*args, **kwargs)
+
+    def process_request(self, request, client_address):
+        if not self._request_slots.acquire(blocking=False):
+            _LOGGER.warning("All %s request threads are busy; dropping connection from %s", MAX_THREADS, client_address[0])
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            # The thread never started, so give its slot back.
+            self._request_slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._request_slots.release()
 
 if __name__ == "__main__":
     from wsgiref.simple_server import make_server
@@ -217,6 +246,7 @@ if __name__ == "__main__":
     _LOGGER.info("HA_API_VALIDATE_CERTIFICATE: %s", HA_API_VALIDATE_CERTIFICATE)
     _LOGGER.info("HA_API_TIMEOUT: %s", HA_API_TIMEOUT)
     _LOGGER.info("HTTP_REQUEST_TIMEOUT: %s", HTTP_REQUEST_TIMEOUT)
+    _LOGGER.info("MAX_THREADS: %s", MAX_THREADS)
 
     # probably shouldn't run on port 80 but that's what I specified in the ambient weather console
     httpd = make_server(HTTP_LISTEN_HOST, HTTP_LISTEN_PORT, application,
