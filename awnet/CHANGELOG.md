@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - HOUSEKEEPING: Remove unsupported build architectures, update base container to ghcr.io/home-assistant/base-python:3.14-alpine3.24
+- Adjust run script to set environment vars without considering previous values. Only set PASSKEY_OVERRIDE if it exists in the config.
 
 ## [1.1.3] - 2025-01-09
 
