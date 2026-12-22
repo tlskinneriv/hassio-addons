@@ -50,6 +50,8 @@ import requests
 
 # Constants
 ATTR_PASSKEY = "PASSKEY"
+CONF_MAC = "station_mac"
+CONF_NAME = "station_name"
 MAX_REQUEST_LINE_LENGTH = 65536
 MAX_QUERYSTRING_READ_AHEAD = 3
 
@@ -68,6 +70,32 @@ HA_API_VALIDATE_CERTIFICATE = (
 HA_API_TIMEOUT = float(os.getenv("HA_API_TIMEOUT", "10"))
 HTTP_REQUEST_TIMEOUT = float(os.getenv("HTTP_REQUEST_TIMEOUT", "30"))
 MAX_THREADS = max(1, int(os.getenv("MAX_THREADS", "8")))
+SUPERVISOR_TOKEN = os.getenv("SUPERVISOR_TOKEN")
+
+
+# format_mac from homeassistant.helpers.device_registry
+# ruff: disable[PLR2004, ERA001]
+def format_mac(mac: str) -> str:
+    """Format the mac address string for entry into dev reg."""
+    to_test = mac
+
+    if len(to_test) == 17 and to_test.count(":") == 5:
+        return to_test.lower()
+
+    if len(to_test) == 17 and to_test.count("-") == 5:
+        to_test = to_test.replace("-", "")
+    elif len(to_test) == 14 and to_test.count(".") == 2:
+        to_test = to_test.replace(".", "")
+
+    if len(to_test) == 12:
+        # no : included
+        return ":".join(to_test.lower()[i : i + 2] for i in range(0, 12, 2))
+
+    # Not sure how formatted, return original
+    return mac
+
+
+# ruff: enable[PLR2004, ERA001]
 
 
 def get_headers(environ: dict) -> dict[str, Any]:
@@ -81,7 +109,59 @@ def get_headers(environ: dict) -> dict[str, Any]:
     return headers
 
 
-def publish(payload: dict[str, Any]) -> None:
+def send_discovery(passkey: str) -> None:
+    """Send a discovery notification to HA Supervisor."""
+    if not SUPERVISOR_TOKEN:
+        _LOGGER.info("Supervisor token is not set; not sending discovery")
+        return
+
+    head = {
+        "Authorization": "Bearer " + SUPERVISOR_TOKEN,
+        "content-type": "application/json",
+    }
+    good_responses = [200, 201]
+
+    url = urljoin("http://supervisor", "discovery")
+
+    passkey_formatted = format_mac(passkey)
+
+    payload = {
+        "service": "awnet_local",
+        "config": {
+            CONF_MAC: passkey_formatted,
+            CONF_NAME: f"Weather Station {passkey_formatted}",
+        },
+    }
+
+    payload_json = json.dumps(payload)
+
+    try:
+        response = requests.post(
+            url,
+            data=payload_json,
+            headers=head,
+            verify=HA_API_VALIDATE_CERTIFICATE,
+            timeout=HA_API_TIMEOUT,
+        )
+    except requests.exceptions.RequestException:
+        _LOGGER.exception("Failed to send data to HA Supervisor")
+        return
+
+    _LOGGER.info(
+        "Payload: %s to %s with headers %s; %s",
+        payload_json,
+        url,
+        head,
+        response.content,
+    )
+    if response.status_code not in good_responses:
+        _LOGGER.error(
+            "Failed to send data to HA Supervisor. HTTP error code: %s.",
+            response.status_code,
+        )
+
+
+def publish(payload: dict[str, Any], *, return_response: bool = True) -> None:
     """Publishes data to the Ambient Weather Station - Local service."""
     payload_json = json.dumps(payload)
 
@@ -91,7 +171,8 @@ def publish(payload: dict[str, Any]) -> None:
     }
     good_responses = [200, 201]
 
-    url = urljoin(HA_API_BASE_URL, "services/awnet_local/update")
+    return_query = "?return_response" if return_response else ""
+    url = urljoin(HA_API_BASE_URL, f"services/awnet_local/update{return_query}")
 
     # Without a timeout, a single stalled request to Home Assistant blocks this process
     # forever and every later update from the device is lost until the add-on is
@@ -120,6 +201,45 @@ def publish(payload: dict[str, Any]) -> None:
         response.content,
     )
 
+    # Check for older version of awnet_local that doesn't support returning a response
+    if response.status_code == HTTPStatus.BAD_REQUEST:
+        try:
+            data = response.json()
+            if (
+                isinstance(data, dict)
+                and "message" in data
+                and "Remove return_response" in data["message"]
+            ):
+                _LOGGER.warning(
+                    "Service not expecting return_response, retrying without. To "
+                    "suppress this warning, update to Ambient Weather Station - Local "
+                    "(awnet_local) v1.4.0 or greater."
+                )
+                publish(payload=payload, return_response=False)
+                return
+        except requests.exceptions.JSONDecodeError:
+            _LOGGER.warning(
+                "Response content from service call is not valid JSON: %s",
+                response.content,
+            )
+
+    # If running in HA Supervisor, check output of service call to see if discovery is
+    # needed.
+    if SUPERVISOR_TOKEN:
+        try:
+            data = response.json()
+            if (
+                isinstance(data, dict)
+                and "service_response" in data
+                and data["service_response"].get("discovery_needed", False)
+            ):
+                send_discovery(data["service_response"]["discovery_mac"])
+        except requests.exceptions.JSONDecodeError:
+            _LOGGER.warning(
+                "Response content from service call is not valid JSON: %s",
+                response.content,
+            )
+
     if response.status_code not in good_responses:
         _LOGGER.error(
             "Failed to send data to Home Assistant. HTTP error code: %s.",
@@ -130,6 +250,10 @@ def publish(payload: dict[str, Any]) -> None:
                 "'Ambient Weather Station - Local' may not be set up. Please install it"
                 " from HACS/Marketplace and set it up with your device's MAC address."
             )
+            _LOGGER.info(
+                "Sending discovery request for MAC/PASSKEY: %s", payload[ATTR_PASSKEY]
+            )
+            send_discovery(payload[ATTR_PASSKEY])
         elif response.status_code == HTTPStatus.BAD_GATEWAY:
             _LOGGER.warning("Home Assistant may not be available to receive requests.")
         else:
@@ -338,6 +462,7 @@ if __name__ == "__main__":
     _LOGGER.info("HA_API_TIMEOUT: %s", HA_API_TIMEOUT)
     _LOGGER.info("HTTP_REQUEST_TIMEOUT: %s", HTTP_REQUEST_TIMEOUT)
     _LOGGER.info("MAX_THREADS: %s", MAX_THREADS)
+    _LOGGER.info("SUPERVISOR_TOKEN: %s", SUPERVISOR_TOKEN)
 
     httpd = make_server(
         HTTP_LISTEN_HOST,

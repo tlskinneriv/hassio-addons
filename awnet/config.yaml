@@ -17,4 +17,6 @@ schema:
 ports:
   7080/tcp: 7080
 init: false
+discovery:
+  - awnet_local
 image: "ghcr.io/tlskinneriv/{arch}-addon-awnet_to_hass"
