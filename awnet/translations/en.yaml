@@ -8,3 +8,17 @@ configuration:
       If the device is not sending its MAC address in the PASSKEY field of the data, set this option
       to the desired MAC address to override it. Accepted formats: 000000000000, 00:00:00:00:00:00,
       00-00-00-00-00-00 or 0000.0000.0000
+  ha_api_timeout:
+    name: Home Assistant API Timeout
+    description: >-
+      Timeout for requests when the app is sending data to the Home Assistant
+      API (in seconds)
+  http_request_timeout:
+    name: HTTP Request Timeout
+    description: >-
+      Timeout for HTTP requests from the weather station to the app when the app
+      is receiving data (in seconds)
+  max_threads:
+    name: Maximum Threads
+    description: >-
+      Maximum number of threads for concurrent requests
