@@ -1,13 +1,10 @@
 name: AWNET to HASS
-version: 1.1.3
+version: 1.2.0
 slug: awnet_to_hass
 description: Addon to capture local Ambient Weather data in Home Assistant
 arch:
-  - armhf
-  - armv7
   - aarch64
   - amd64
-  - i386
 homeassistant_api: true
 options:
   log_level: WARNING
@@ -20,4 +17,6 @@ schema:
 ports:
   7080/tcp: 7080
 init: false
-image: "ghcr.io/tlskinneriv/{arch}-addon-awnet_to_hass"
+discovery:
+  - awnet_local
+image: "ghcr.io/tlskinneriv/app-awnet_to_hass"

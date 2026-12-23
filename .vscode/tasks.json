@@ -59,7 +59,32 @@
         "panel": "new"
       },
       "problemMatcher": []
-    }
+    },
+    {
+      "label": "Run Tests for App",
+      "type": "shell",
+      "command": "scripts/test ${input:appNameDir}",
+      "group": {
+        "kind": "test",
+        "isDefault": false
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Lint",
+      "type": "shell",
+      "command": "scripts/lint ${input:appNameDir}",
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
   ],
   "inputs": [
     {
@@ -68,6 +93,17 @@
       "description": "Name of app",
       "options": [
         "awnet_to_hass",
+      ]
+    },
+    {
+      "id": "appNameDir",
+      "type": "pickString",
+      "description": "Name of app",
+      "options": [
+        {
+          "label": "awnet_to_hass",
+          "value": "awnet",
+        },
       ]
     }
   ]

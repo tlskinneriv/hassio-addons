@@ -1,0 +1,20 @@
+{
+    "[python]": {
+        "diffEditor.ignoreTrimWhitespace": false,
+        "editor.defaultColorDecorators": "never",
+        "editor.formatOnType": true,
+        "editor.wordBasedSuggestions": "off",
+        "editor.rulers": [
+            88
+        ]
+    },
+    "python.analysis.extraPaths": [
+        "./venv",
+    ],
+    "cSpell.words": [
+        "awnet"
+    ],
+    "editor.rulers": [
+        120
+    ]
+}

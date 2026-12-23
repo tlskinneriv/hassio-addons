@@ -1,19 +1,37 @@
 # Documentation
 
-## Add-On Setup
+## App Setup
 
-- Install this add-on to Home Assistant using the method referenced in the repository [README](https://github.com/tlskinneriv/hassio-addons/blob/master/README.md)
-- Navigate to this add-on's Info tab in Home Assistant, configure it to start on boot, then start the add-on
+- Install this app to Home Assistant using the method referenced in the repository
+  [README](https://github.com/tlskinneriv/hassio-addons/blob/master/README.md)
+- Navigate to this app's Info tab in Home Assistant, configure it to start on boot, then start the app
 
-NOTE: If the accompanying custom integration, [Ambient Weather Local](https://github.com/tlskinneriv/awnet_local), is not configured before starting this add-on,
-errors will be reported in the add-on logs since it cannot contact the service for updates. See the [Configuration](https://github.com/tlskinneriv/awnet_local#configuration) section for the custom integration for setup instructions. Once the custom integration is loaded, the add-on can be restarted for service calls to work properly.
+NOTE: If the accompanying custom integration, [Ambient Weather Local](https://github.com/tlskinneriv/awnet_local), is
+not configured before starting this app, errors will be reported in the app logs since it cannot contact the
+service for updates. See the [Configuration](https://github.com/tlskinneriv/awnet_local#configuration) section for the
+custom integration for setup instructions. Once the custom integration is loaded, the app can be restarted for
+service calls to work properly.
 
-### Add-On Options
+### Discovery
 
-| Name                 | Default | Description                                                                                                                                                |
-| -------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Log Level            | WARNING | Logging level for outputting messages to the add-on logs. INFO will show the raw data being sent to the service, DEBUG will show all available log entries |
-| MAC Address Override | n/a     | Override the MAC address/PASSKEY of the messages sent by the device.                                                                                       |
+This app supports discovery via HA Supervisor when installed with v1.4.0 or later of the [Ambient Weather
+Local](https://github.com/tlskinneriv/awnet_local) integration. Install the integration, then install this app, then
+configure your weather station to point at the app, and it should show discovery entries on the integrations page in HA.
+
+### App Options
+
+| Name                       | Default | Description                                                                                  |
+| -------------------------- | ------- | -------------------------------------------------------------------------------------------- |
+| Log Level                  | WARNING | Logging level for outputting messages to the app logs.                                       |
+| MAC Address Override       | n/a     | Override the MAC address/PASSKEY of the messages sent by the device.                         |
+| Home Assistant API Timeout | 10s     | Timeout for requests when the app is sending data to the Home Assistant API                  |
+| HTTP Request Timeout       | 30s     | Timeout for HTTP requests from the weather station to the app when the app is receiving data |
+| Maximum Threads            | 8       | Maximum number of threads for concurrent requests                                            |
+
+#### Log Level Options
+
+- **INFO** will show the raw data being sent to the service
+- **DEBUG** will show all available log entries
 
 ## Ambient Weather Configuration
 
@@ -25,7 +43,7 @@ _These instructions are adapted from the Android app, but should be similar on o
   - Protocol Type Same As: Ambient Weather
   - Server IP / Hostname: (your Home Assistant IP/hostname)
   - Path: ? (Literally the '?' character to send the data as a query string to the web server)
-  - Port: (Port the add-on is listening on, default 7080)
+  - Port: (Port the app is listening on, default 7080)
   - Upload Interval: (user determined, how often to send data to Home Assistant)
 - Click "Save" at the bottom of the form
 - Use the "Finish" button in the upper right to complete configuration
@@ -39,11 +57,8 @@ will listen on all IP addresses on port 7080.
 
 Obtain the container from the GitHub registry for your platform:
 
-- armhf: ghcr.io/tlskinneriv/armhf-addon-awnet_to_hass
-- armv7: ghcr.io/tlskinneriv/armv7-addon-awnet_to_hass
-- aarch64: ghcr.io/tlskinneriv/aarch64-addon-awnet_to_hass
-- amd64: ghcr.io/tlskinneriv/amd64-addon-awnet_to_hass
-- i386: ghcr.io/tlskinneriv/i386-addon-awnet_to_hass
+- aarch64: ghcr.io/tlskinneriv/aarch64-app-awnet_to_hass
+- amd64: ghcr.io/tlskinneriv/amd64-app-awnet_to_hass
 
 Run the container with at least the following environment variables set:
 

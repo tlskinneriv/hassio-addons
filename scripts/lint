@@ -6,5 +6,7 @@ if [ ! -n "$VIRTUAL_ENV" ]; then
   source .venv/bin/activate
 fi
 
+pushd $1
 ruff format .
 ruff check . --fix
+popd
