@@ -13,5 +13,8 @@
     ],
     "cSpell.words": [
         "awnet"
+    ],
+    "editor.rulers": [
+        120
     ]
 }

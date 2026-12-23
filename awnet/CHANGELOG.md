@@ -2,17 +2,32 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.2.0] - 2026-12-23
+
+### Added
+
+- Support for discovery via HA Supervisor, with lite-touch config for "Ambient Weather Station - Local" (awnet_local)
+  v1.4.0 or greater. For instances where the `awnet.py` script is used outside of the HA container, this feature is not
+  available.
+- Test suite (pytest) for `awnet.py`.
 
 ### Fixed
 
-- Receiver could stop processing updates permanently while still showing as running, until the add-on was restarted. A single request to Home Assistant that never completed, or a device connection left open without sending, blocked the single-threaded server forever. Requests to Home Assistant now time out (`HA_API_TIMEOUT`, default 10 s), idle device connections time out (`HTTP_REQUEST_TIMEOUT`, default 30 s), and each device request is handled in its own thread, with at most `MAX_THREADS` (default 8) handled at once so a flood of connections cannot crash the add-on. Addresses [#18](https://github.com/tlskinneriv/hassio-addons/issues/18).
+- Receiver could stop processing updates permanently while still showing as running, until the add-on was restarted. A
+  single request to Home Assistant that never completed, or a device connection left open without sending, blocked the
+  single-threaded server forever. Requests to Home Assistant now time out (`HA_API_TIMEOUT`, default 10 s), idle device
+  connections time out (`HTTP_REQUEST_TIMEOUT`, default 30 s), and each device request is handled in its own thread,
+  with at most `MAX_THREADS` (default 8) handled at once so a flood of connections cannot crash the add-on. Addresses
+  [#18](https://github.com/tlskinneriv/hassio-addons/issues/18). Thanks @ziptbm!
 
 ### Changed
 
-- HOUSEKEEPING: Remove unsupported build architectures, update base container to ghcr.io/home-assistant/base-python:3.14-alpine3.24
-- Adjust run script to set environment vars without considering previous values. Only set PASSKEY_OVERRIDE if it exists in the config.
+- HOUSEKEEPING: Remove unsupported build architectures, update base container to
+  ghcr.io/home-assistant/base-python:3.14-alpine3.24
+- Adjust run script to set environment vars without considering previous values. Only set PASSKEY_OVERRIDE if it exists
+  in the config.
 - Formatting and refactoring for ruff
+- HOUSEKEEPING: Adjust Dockerfile to suppress build warnings.
 
 ## [1.1.3] - 2025-01-09
 
