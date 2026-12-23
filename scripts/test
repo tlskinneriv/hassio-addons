@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+
+if [ ! -n "$VIRTUAL_ENV" ]; then
+  source .venv/bin/activate
+fi
+
+pushd $1
+pytest --cov=rootfs.$1 --cov-branch --cov-report=term-missing
+popd

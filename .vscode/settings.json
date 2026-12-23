@@ -10,5 +10,8 @@
     },
     "python.analysis.extraPaths": [
         "./venv",
+    ],
+    "cSpell.words": [
+        "awnet"
     ]
 }
