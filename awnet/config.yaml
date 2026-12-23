@@ -19,4 +19,4 @@ ports:
 init: false
 discovery:
   - awnet_local
-image: "ghcr.io/tlskinneriv/{arch}-addon-awnet_to_hass"
+image: "ghcr.io/tlskinneriv/app-awnet_to_hass"
